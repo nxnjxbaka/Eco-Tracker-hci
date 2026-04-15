@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Smart Eco-Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --g1:#0d1f13;--g2:#112b1a;--g3:#1a3d27;
+    --leaf:#3ecf70;--leaf2:#22a855;--leaf3:#15703a;
+    --sky:#5be0c0;--sun:#f5c842;--warn:#f5834e;
+    --txt:#e8f5ee;--txt2:#9cc9a8;--txt3:#5a8c6a;
+    --card:#182d1f;--card2:#1f3a29;--border:#2d5a3a;
+    --r8:8px;--r12:12px;--r20:20px;--r999:999px;
+  }
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'DM Sans',sans-serif;
+    background:var(--g1);color:var(--txt);
+    min-height:100vh;overflow-x:hidden;
+  }
+
+  /* NAV */
+  nav{
+    position:sticky;top:0;z-index:100;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 32px;
+    background:rgba(13,31,19,0.92);
+    backdrop-filter:blur(16px);
+    border-bottom:1px solid var(--border);
+  }
+  .logo{font-family:'Syne',sans-serif;font-weight:800;font-size:20px;letter-spacing:-0.5px;color:var(--leaf)}
+  .logo span{color:var(--sky)}
+  .nav-links{display:flex;gap:6px;flex-wrap:wrap}
+  .nav-links a{
+    color:var(--txt2);font-size:13px;font-weight:500;
+    text-decoration:none;padding:6px 13px;border-radius:var(--r999);
+    transition:all .2s;cursor:pointer;
+  }
+  .nav-links a:hover,.nav-links a.active{background:var(--card2);color:var(--leaf)}
+  .nav-cta{
+    background:var(--leaf);color:#0d1f13;border:none;
+    font-family:'DM Sans',sans-serif;font-weight:600;font-size:13px;
+    padding:8px 20px;border-radius:var(--r999);cursor:pointer;transition:.2s;white-space:nowrap;
+  }
+  .nav-cta:hover{background:var(--sky);transform:scale(1.03)}
+
+  /* SECTIONS */
+  section{display:none;padding:40px 32px;max-width:1100px;margin:0 auto}
+  section.active{display:block}
+  .section-head{font-family:'Syne',sans-serif;font-weight:800;font-size:32px;margin-bottom:6px;letter-spacing:-1px}
+  .section-sub{color:var(--txt2);font-size:15px;margin-bottom:32px}
+
+  /* HERO */
+  #hero{display:none;min-height:calc(100vh - 65px);flex-direction:column;justify-content:center;align-items:flex-start;padding:60px 32px;max-width:1100px;margin:0 auto;position:relative}
+  #hero.active{display:flex}
+  .hero-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(62,207,112,.12);border:1px solid rgba(62,207,112,.25);color:var(--leaf);font-size:12px;font-weight:500;padding:5px 14px;border-radius:var(--r999);margin-bottom:24px}
+  .hero-badge .dot{width:7px;height:7px;background:var(--leaf);border-radius:50%;animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.3)}}
+  .hero-title{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(38px,6vw,72px);line-height:1.05;letter-spacing:-2px;margin-bottom:24px}
+  .hero-title .accent{color:var(--leaf)}
+  .hero-title .accent2{color:var(--sky)}
+  .hero-desc{color:var(--txt2);font-size:17px;max-width:560px;line-height:1.7;margin-bottom:40px}
+  .hero-btns{display:flex;gap:12px;flex-wrap:wrap}
+  .btn-primary{background:var(--leaf);color:#0d1f13;border:none;font-family:'DM Sans',sans-serif;font-weight:600;font-size:15px;padding:14px 28px;border-radius:var(--r999);cursor:pointer;transition:.2s}
+  .btn-primary:hover{background:var(--sky);transform:translateY(-2px)}
+  .btn-outline{background:transparent;color:var(--txt);border:1px solid var(--border);font-family:'DM Sans',sans-serif;font-weight:500;font-size:15px;padding:14px 28px;border-radius:var(--r999);cursor:pointer;transition:.2s}
+  .btn-outline:hover{border-color:var(--leaf);color:var(--leaf)}
+  .hero-stats{display:flex;gap:40px;margin-top:60px;border-top:1px solid var(--border);padding-top:32px;width:100%;flex-wrap:wrap}
+  .hero-stat .num{font-family:'Syne',sans-serif;font-weight:800;font-size:28px;color:var(--leaf)}
+  .hero-stat .lbl{font-size:13px;color:var(--txt3);margin-top:2px}
+  .hero-orb{position:absolute;right:-80px;top:50%;transform:translateY(-50%);width:500px;height:500px;border-radius:50%;background:radial-gradient(circle,rgba(62,207,112,.08) 0%,rgba(91,224,192,.04) 50%,transparent 70%);pointer-events:none}
+  .feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:48px;width:100%}
+  .feat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r20);padding:24px;transition:.25s;cursor:pointer}
+  .feat-card:hover{border-color:var(--leaf);transform:translateY(-4px);background:var(--card2)}
+  .feat-icon{font-size:28px;margin-bottom:14px}
+  .feat-title{font-family:'Syne',sans-serif;font-weight:700;font-size:16px;margin-bottom:6px}
+  .feat-desc{font-size:13px;color:var(--txt2);line-height:1.6}
+
+  /* DASHBOARD */
+  .stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:24px}
+  .stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r12);padding:20px}
+  .stat-card .st-lbl{font-size:12px;color:var(--txt3);margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px}
+  .stat-card .st-val{font-family:'Syne',sans-serif;font-weight:800;font-size:28px}
+  .stat-card .st-change{font-size:12px;margin-top:4px}
+  .good{color:#3ecf70}.bad{color:var(--warn)}.neu{color:var(--sky)}
+  .charts-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+  .chart-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r12);padding:20px}
+  .chart-card h3{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;margin-bottom:16px;color:var(--txt2)}
+  @media(max-width:700px){.charts-row{grid-template-columns:1fr}}
+
+  /* TRACKER */
+  .track-form{background:var(--card);border:1px solid var(--border);border-radius:var(--r20);padding:28px;margin-bottom:24px}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:600px){.form-grid{grid-template-columns:1fr}}
+  .form-group{display:flex;flex-direction:column;gap:6px}
+  .form-group label{font-size:12px;color:var(--txt2);text-transform:uppercase;letter-spacing:.5px;font-weight:500}
+  .form-group select,.form-group input{background:var(--g2);border:1px solid var(--border);color:var(--txt);font-family:'DM Sans',sans-serif;font-size:14px;padding:10px 14px;border-radius:var(--r8);outline:none;transition:.2s}
+  .form-group select:focus,.form-group input:focus{border-color:var(--leaf)}
+  .form-group select option{background:var(--g2)}
+  .log-btn{margin-top:20px;background:var(--leaf);color:#0d1f13;border:none;font-family:'Syne',sans-serif;font-weight:700;font-size:14px;padding:12px 28px;border-radius:var(--r999);cursor:pointer;transition:.2s;width:100%}
+  .log-btn:hover{background:var(--sky)}
+  .activity-list{display:flex;flex-direction:column;gap:10px}
+  .act-item{background:var(--card);border:1px solid var(--border);border-radius:var(--r12);padding:16px 20px;display:flex;align-items:center;justify-content:space-between}
+  .act-left{display:flex;align-items:center;gap:14px}
+  .act-icon{font-size:22px}
+  .act-name{font-weight:500;font-size:14px}
+  .act-date{font-size:12px;color:var(--txt3);margin-top:2px}
+  .act-co2{font-family:'Syne',sans-serif;font-weight:700;font-size:15px}
+  .act-del{background:none;border:none;color:var(--txt3);cursor:pointer;font-size:18px;padding:4px 8px;border-radius:var(--r8);transition:.15s}
+  .act-del:hover{color:var(--warn);background:rgba(245,131,78,.1)}
+
+  /* GOALS */
+  .goals-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+  .goal-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r20);padding:24px}
+  .goal-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
+  .goal-icon{font-size:28px}
+  .goal-badge{font-size:11px;font-weight:600;padding:3px 10px;border-radius:var(--r999);background:rgba(62,207,112,.12);color:var(--leaf)}
+  .goal-badge.warn{background:rgba(245,131,78,.12);color:var(--warn)}
+  .goal-badge.sky{background:rgba(91,224,192,.12);color:var(--sky)}
+  .goal-name{font-family:'Syne',sans-serif;font-weight:700;font-size:15px;margin-bottom:4px}
+  .goal-desc{font-size:12px;color:var(--txt2);margin-bottom:16px;line-height:1.5}
+  .prog-bar{height:6px;background:var(--g3);border-radius:var(--r999);overflow:hidden;margin-bottom:8px}
+  .prog-fill{height:100%;border-radius:var(--r999);background:linear-gradient(90deg,var(--leaf2),var(--leaf));transition:width 1s ease}
+  .prog-fill.sky{background:linear-gradient(90deg,#1a9a88,var(--sky))}
+  .prog-fill.warn{background:linear-gradient(90deg,#c45a1a,var(--warn))}
+  .prog-nums{font-size:12px;color:var(--txt2);display:flex;justify-content:space-between}
+
+  /* TIPS */
+  .tips-filter{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}
+  .tip-tag{background:transparent;border:1px solid var(--border);color:var(--txt2);font-size:12px;font-weight:500;padding:6px 14px;border-radius:var(--r999);cursor:pointer;transition:.2s;font-family:'DM Sans',sans-serif}
+  .tip-tag:hover,.tip-tag.active{background:var(--leaf);border-color:var(--leaf);color:#0d1f13}
+  .tips-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+  .tip-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r20);padding:24px;transition:.25s}
+  .tip-card:hover{border-color:var(--leaf2);transform:translateY(-3px)}
+  .tip-cat{font-size:11px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--leaf);margin-bottom:10px}
+  .tip-title{font-family:'Syne',sans-serif;font-weight:700;font-size:16px;margin-bottom:8px}
+  .tip-body{font-size:13px;color:var(--txt2);line-height:1.65}
+  .tip-impact{margin-top:14px;display:inline-flex;align-items:center;gap:6px;background:rgba(62,207,112,.1);padding:4px 12px;border-radius:var(--r999);font-size:12px;color:var(--leaf);font-weight:500}
+
+  /* CALCULATOR */
+  .calc-layout{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  @media(max-width:700px){.calc-layout{grid-template-columns:1fr}}
+  .calc-panel{background:var(--card);border:1px solid var(--border);border-radius:var(--r20);padding:28px}
+  .calc-panel h3{font-family:'Syne',sans-serif;font-weight:700;font-size:16px;margin-bottom:20px;color:var(--txt2)}
+  .calc-slider{margin-bottom:20px}
+  .calc-slider label{font-size:12px;color:var(--txt3);text-transform:uppercase;letter-spacing:.5px;display:flex;justify-content:space-between}
+  .calc-slider label span{color:var(--leaf);font-weight:700;font-size:13px}
+  .calc-slider input[type=range]{width:100%;margin-top:10px;accent-color:var(--leaf);cursor:pointer}
+  .calc-result{background:linear-gradient(135deg,var(--card2),var(--g3));border:1px solid var(--leaf3);border-radius:var(--r20);padding:28px;display:flex;flex-direction:column;align-items:center;text-align:center}
+  .calc-score{font-family:'Syne',sans-serif;font-weight:800;font-size:56px;color:var(--leaf);line-height:1}
+  .calc-unit{font-size:14px;color:var(--txt2);margin:6px 0 20px}
+  .calc-compare{font-size:13px;color:var(--txt2);line-height:1.6;max-width:280px}
+  .calc-grade{margin-top:20px;font-family:'Syne',sans-serif;font-weight:800;font-size:22px;padding:8px 24px;border-radius:var(--r999)}
+
+  /* LEADERBOARD */
+  .lb-header{background:linear-gradient(135deg,var(--card2),var(--g3));border:1px solid var(--border);border-radius:var(--r20);padding:24px;display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px}
+  .lb-title{font-family:'Syne',sans-serif;font-weight:800;font-size:20px}
+  .lb-subtitle{font-size:13px;color:var(--txt2);margin-top:4px}
+  .lb-period{display:flex;gap:8px}
+  .lb-period button{background:var(--card);border:1px solid var(--border);color:var(--txt2);font-size:12px;padding:5px 14px;border-radius:var(--r999);cursor:pointer;transition:.2s;font-family:'DM Sans',sans-serif}
+  .lb-period button.active{background:var(--leaf);color:#0d1f13;border-color:var(--leaf)}
+  .lb-row{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--border);border-radius:var(--r12);padding:14px 20px;margin-bottom:8px;transition:.2s}
+  .lb-row:hover{border-color:var(--leaf2)}
+  .lb-row.me{border-color:var(--leaf);background:var(--card2)}
+  .lb-rank{font-family:'Syne',sans-serif;font-weight:800;font-size:16px;min-width:28px;color:var(--txt3)}
+  .lb-rank.top{color:var(--sun)}
+  .lb-avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0}
+  .lb-name{flex:1;font-weight:500;font-size:14px}
+  .lb-score{font-family:'Syne',sans-serif;font-weight:800;font-size:15px;color:var(--leaf)}
+  .lb-bar{flex:2;height:6px;background:var(--g3);border-radius:var(--r999);overflow:hidden;max-width:150px}
+  .lb-bar-fill{height:100%;background:var(--leaf);border-radius:var(--r999)}
+  .me-tag{font-size:11px;background:rgba(62,207,112,.15);color:var(--leaf);padding:2px 8px;border-radius:var(--r999);margin-left:6px}
+
+  /* TOAST */
+  #toast{position:fixed;bottom:28px;right:28px;z-index:9999;background:var(--leaf);color:#0d1f13;font-weight:600;font-size:14px;padding:12px 22px;border-radius:var(--r999);box-shadow:0 8px 32px rgba(0,0,0,.4);transform:translateY(80px);opacity:0;transition:.35s cubic-bezier(.34,1.56,.64,1);pointer-events:none}
+  #toast.show{transform:translateY(0);opacity:1}
+
+  /* MISC */
+  .empty{text-align:center;padding:40px;color:var(--txt3);font-size:14px}
+  .empty a{color:var(--leaf);cursor:pointer;text-decoration:underline}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+  section.active{animation:fadeIn .4s ease both}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">🌿 Eco<span>Track</span></div>
+  <div class="nav-links">
+    <a class="active" onclick="nav('hero')">Home</a>
+    <a onclick="nav('dashboard')">Dashboard</a>
+    <a onclick="nav('tracker')">Log Activity</a>
+    <a onclick="nav('goals')">Goals</a>
+    <a onclick="nav('tips')">Eco Tips</a>
+    <a onclick="nav('calc')">Calculator</a>
+    <a onclick="nav('leaderboard')">Leaderboard</a>
+  </div>
+  <button class="nav-cta" onclick="nav('tracker')">+ Log Activity</button>
+</nav>
+
+<!-- HERO -->
+<section id="hero" class="active">
+  <div class="hero-orb"></div>
+  <div class="hero-badge"><span class="dot"></span> AI-Powered Sustainability Tracker</div>
+  <h1 class="hero-title">
+    Track Your<br>
+    <span class="accent">Carbon</span> &amp;<br>
+    <span class="accent2">Go Green</span>
+  </h1>
+  <p class="hero-desc">Monitor your daily eco-footprint, earn green points, hit sustainability goals, and compete with friends — all in one smart dashboard.</p>
+  <div class="hero-btns">
+    <button class="btn-primary" onclick="nav('dashboard')">View Dashboard →</button>
+    <button class="btn-outline" onclick="nav('calc')">Calculate Footprint</button>
+  </div>
+  <div class="hero-stats">
+    <div class="hero-stat"><div class="num">2.4T</div><div class="lbl">CO₂ Saved by Users</div></div>
+    <div class="hero-stat"><div class="num">18K</div><div class="lbl">Active Trackers</div></div>
+    <div class="hero-stat"><div class="num">94%</div><div class="lbl">Hit Their Goal</div></div>
+  </div>
+  <div class="feature-grid">
+    <div class="feat-card" onclick="nav('dashboard')">
+      <div class="feat-icon">📊</div>
+      <div class="feat-title">Live Dashboard</div>
+      <div class="feat-desc">Real-time charts showing your weekly &amp; monthly carbon output across all categories.</div>
+    </div>
+    <div class="feat-card" onclick="nav('tracker')">
+      <div class="feat-icon">✍️</div>
+      <div class="feat-title">Activity Logger</div>
+      <div class="feat-desc">Log transport, food, energy use &amp; more. Instant CO₂ calculations per entry.</div>
+    </div>
+    <div class="feat-card" onclick="nav('goals')">
+      <div class="feat-icon">🎯</div>
+      <div class="feat-title">Smart Goals</div>
+      <div class="feat-desc">Set personalized reduction targets. Track progress with visual indicators.</div>
+    </div>
+    <div class="feat-card" onclick="nav('leaderboard')">
+      <div class="feat-icon">🏆</div>
+      <div class="feat-title">Leaderboard</div>
+      <div class="feat-desc">Compete with your community, earn badges, and top the green charts.</div>
+    </div>
+  </div>
+</section>
+
+<!-- DASHBOARD -->
+<section id="dashboard">
+  <div class="section-head">Dashboard</div>
+  <div class="section-sub">Your eco-performance at a glance — updated as you log activities.</div>
+  <div class="stat-row" id="stat-row"></div>
+  <div class="charts-row">
+    <div class="chart-card">
+      <h3>Weekly CO₂ Emissions (kg)</h3>
+      <div style="position:relative;height:220px"><canvas id="weekChart" role="img" aria-label="Weekly CO2 bar chart">Weekly CO2 data</canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>Emissions by Category</h3>
+      <div style="position:relative;height:220px"><canvas id="donutChart" role="img" aria-label="Category breakdown donut chart">Category breakdown</canvas></div>
+    </div>
+  </div>
+  <div class="chart-card" style="margin-bottom:24px">
+    <h3>Monthly Carbon Trend (kg CO₂)</h3>
+    <div style="position:relative;height:200px"><canvas id="monthChart" role="img" aria-label="Monthly carbon trend line chart">Monthly trend data</canvas></div>
+  </div>
+  <div id="recent-dash"></div>
+</section>
+
+<!-- TRACKER -->
+<section id="tracker">
+  <div class="section-head">Log Activity</div>
+  <div class="section-sub">Record your daily activities and see their environmental impact instantly.</div>
+  <div class="track-form">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Category</label>
+        <select id="cat" onchange="updateSub()">
+          <option value="transport">🚗 Transport</option>
+          <option value="food">🍔 Food</option>
+          <option value="energy">⚡ Energy</option>
+          <option value="shopping">🛍️ Shopping</option>
+          <option value="waste">🗑️ Waste</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Activity</label>
+        <select id="sub"></select>
+      </div>
+      <div class="form-group">
+        <label>Amount / Quantity</label>
+        <input type="number" id="amount" value="1" min="0.1" step="any" placeholder="e.g. 50"/>
+      </div>
+      <div class="form-group">
+        <label>Unit</label>
+        <input type="text" id="unit" readonly style="color:var(--txt3)"/>
+      </div>
+    </div>
+    <div class="form-group" style="margin-top:12px">
+      <label>Date</label>
+      <input type="date" id="logDate"/>
+    </div>
+    <div id="co2-preview" style="margin-top:16px;font-size:14px;color:var(--txt2);background:var(--g3);padding:12px 16px;border-radius:var(--r8);display:none">
+      Estimated: <strong id="co2-est" style="color:var(--leaf)">—</strong> kg CO₂
+    </div>
+    <button class="log-btn" onclick="logActivity()">✅ Log This Activity</button>
+  </div>
+  <h3 style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:14px">Recent Logs</h3>
+  <div class="activity-list" id="activity-list"></div>
+</section>
+
+<!-- GOALS -->
+<section id="goals">
+  <div class="section-head">Sustainability Goals</div>
+  <div class="section-sub">Your personal targets to reduce carbon footprint and live greener.</div>
+  <div class="goals-grid" id="goals-grid"></div>
+</section>
+
+<!-- TIPS -->
+<section id="tips">
+  <div class="section-head">Eco Tips</div>
+  <div class="section-sub">Science-backed actions to reduce your environmental impact today.</div>
+  <div class="tips-filter" id="tips-filter"></div>
+  <div class="tips-grid" id="tips-grid"></div>
+</section>
+
+<!-- CALCULATOR -->
+<section id="calc">
+  <div class="section-head">Carbon Calculator</div>
+  <div class="section-sub">Estimate your annual footprint by adjusting the sliders below.</div>
+  <div class="calc-layout">
+    <div class="calc-panel">
+      <h3>🚗 Transport</h3>
+      <div class="calc-slider">
+        <label>Daily car drive (km) <span id="car-lbl">30</span></label>
+        <input type="range" min="0" max="200" value="30" id="car-km" oninput="calcFP()"/>
+      </div>
+      <div class="calc-slider">
+        <label>Flights per year <span id="fly-lbl">2</span></label>
+        <input type="range" min="0" max="20" value="2" id="fly-n" oninput="calcFP()"/>
+      </div>
+      <h3 style="margin-top:20px">🍔 Diet</h3>
+      <div class="calc-slider">
+        <label>Meat meals / week <span id="meat-lbl">7</span></label>
+        <input type="range" min="0" max="21" value="7" id="meat-n" oninput="calcFP()"/>
+      </div>
+      <h3 style="margin-top:20px">⚡ Home Energy</h3>
+      <div class="calc-slider">
+        <label>Electricity (kWh/month) <span id="elec-lbl">300</span></label>
+        <input type="range" min="0" max="1000" value="300" id="elec-n" oninput="calcFP()"/>
+      </div>
+      <div class="calc-slider">
+        <label>Gas heating (m³/month) <span id="gas-lbl">40</span></label>
+        <input type="range" min="0" max="300" value="40" id="gas-n" oninput="calcFP()"/>
+      </div>
+      <h3 style="margin-top:20px">🛍️ Shopping &amp; Other</h3>
+      <div class="calc-slider">
+        <label>Shopping spend ($/month) <span id="shop-lbl">200</span></label>
+        <input type="range" min="0" max="2000" value="200" id="shop-n" oninput="calcFP()"/>
+      </div>
+    </div>
+    <div class="calc-result">
+      <div style="font-size:14px;color:var(--txt2);margin-bottom:10px">Your Estimated Annual Footprint</div>
+      <div class="calc-score" id="fp-score">—</div>
+      <div class="calc-unit">tonnes CO₂e / year</div>
+      <div class="calc-compare" id="fp-compare"></div>
+      <div class="calc-grade" id="fp-grade"></div>
+      <div style="margin-top:24px;height:180px;width:100%;position:relative">
+        <canvas id="fpChart" role="img" aria-label="Footprint breakdown bar chart">Footprint breakdown</canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LEADERBOARD -->
+<section id="leaderboard">
+  <div class="lb-header">
+    <div>
+      <div class="lb-title">🏆 Green Champions</div>
+      <div class="lb-subtitle">Most CO₂ saved this week in your community</div>
+    </div>
+    <div class="lb-period">
+      <button class="active" onclick="lbPeriod(this)">Week</button>
+      <button onclick="lbPeriod(this)">Month</button>
+      <button onclick="lbPeriod(this)">All Time</button>
+    </div>
+  </div>
+  <div id="lb-list"></div>
+</section>
+
+<div id="toast"></div>
+
+<script>
+// ── DATA ──
+const SUBS = {
+  transport:[
+    {n:'Car (petrol)',u:'km',f:0.21},{n:'Car (diesel)',u:'km',f:0.17},
+    {n:'Car (electric)',u:'km',f:0.05},{n:'Bus',u:'km',f:0.089},
+    {n:'Train',u:'km',f:0.041},{n:'Flight (short)',u:'km',f:0.255},
+    {n:'Bicycle',u:'km',f:0},{n:'Walking',u:'km',f:0}
+  ],
+  food:[
+    {n:'Beef meal',u:'meals',f:3.3},{n:'Pork meal',u:'meals',f:1.2},
+    {n:'Chicken meal',u:'meals',f:0.7},{n:'Fish meal',u:'meals',f:0.5},
+    {n:'Vegetarian meal',u:'meals',f:0.3},{n:'Vegan meal',u:'meals',f:0.15}
+  ],
+  energy:[
+    {n:'Electricity',u:'kWh',f:0.233},{n:'Natural gas',u:'m³',f:2.04},
+    {n:'LPG',u:'kg',f:1.51},{n:'Coal',u:'kg',f:2.42}
+  ],
+  shopping:[
+    {n:'New clothes',u:'items',f:7.0},{n:'Electronics',u:'items',f:40},
+    {n:'Furniture',u:'items',f:25},{n:'Groceries',u:'kg',f:0.8}
+  ],
+  waste:[
+    {n:'Landfill waste',u:'kg',f:0.5},{n:'Recycled waste',u:'kg',f:0.02},
+    {n:'Composted',u:'kg',f:0.01}
+  ]
+};
+
+const GOALS=[
+  {icon:'🚗',name:'Reduce Car Miles',desc:'Limit car travel to under 50 km/week',target:50,current:37,unit:'km/wk',badge:'On Track',badgeCls:''},
+  {icon:'🥗',name:'Plant-Based Meals',desc:'Eat 5+ plant-based meals per week',target:5,current:4,unit:'meals/wk',badge:'Almost!',badgeCls:'warn'},
+  {icon:'⚡',name:'Home Energy',desc:'Keep monthly electricity under 250 kWh',target:250,current:210,unit:'kWh/mo',badge:'Crushing it',badgeCls:'sky'},
+  {icon:'♻️',name:'Waste Reduction',desc:'Recycle at least 70% of weekly waste',target:70,current:55,unit:'% recycled',badge:'In Progress',badgeCls:'warn'},
+  {icon:'✈️',name:'Low-Carbon Travel',desc:'No flights this quarter',target:0,current:0,unit:'flights',badge:'Achieved!',badgeCls:''},
+  {icon:'🌳',name:'Carbon Offset',desc:'Offset 1 tonne CO₂ via tree planting',target:1000,current:600,unit:'kg offset',badge:'60% done',badgeCls:'sky'}
+];
+
+const TIPS=[
+  {cat:'Transport',title:'Ditch the car once a week',body:'Replacing just one car trip per week with cycling or walking can save up to 200kg CO₂/year.',impact:'Save ~200 kg CO₂/yr'},
+  {cat:'Food',title:'Swap beef for legumes',body:'Beef produces up to 20× more CO₂ than lentils. Swapping just two meals a week makes a huge dent.',impact:'Save ~150 kg CO₂/yr'},
+  {cat:'Energy',title:'Switch to LED bulbs',body:'LED bulbs use 75% less energy than traditional incandescent bulbs and last 25× longer.',impact:'Save ~70 kg CO₂/yr'},
+  {cat:'Shopping',title:'Buy secondhand first',body:'Fast fashion accounts for 10% of global emissions. Try thrift stores or clothing swaps before buying new.',impact:'Save ~300 kg CO₂/yr'},
+  {cat:'Food',title:'Reduce food waste',body:'About one-third of all food produced is wasted — responsible for 8-10% of global greenhouse gas emissions.',impact:'Save ~100 kg CO₂/yr'},
+  {cat:'Energy',title:'Unplug idle devices',body:'Electronics on standby can account for 10% of home energy use. Use smart power strips.',impact:'Save ~40 kg CO₂/yr'},
+  {cat:'Transport',title:'Try remote work',body:'Working from home just 2 days/week cuts your commute emissions by 40%, saving ~600 kg CO₂/yr.',impact:'Save ~600 kg CO₂/yr'},
+  {cat:'Shopping',title:'Choose local & seasonal',body:'Locally grown, seasonal produce has a dramatically lower carbon footprint than air-freighted out-of-season goods.',impact:'Save ~120 kg CO₂/yr'},
+  {cat:'Energy',title:'Lower your thermostat',body:'Turning your heating down by just 1°C can reduce your energy bill and carbon output by up to 8%.',impact:'Save ~130 kg CO₂/yr'},
+];
+
+const LB_DATA=[
+  {name:'Priya S.',pts:1420,color:'#3ecf70',me:false},
+  {name:'Arjun M.',pts:1380,color:'#5be0c0',me:false},
+  {name:'You',pts:1210,color:'#f5c842',me:true},
+  {name:'Sneha R.',pts:1180,color:'#c0dd97',me:false},
+  {name:'Dev K.',pts:950,color:'#9cc9a8',me:false},
+  {name:'Meera V.',pts:870,color:'#7fbf8f',me:false},
+  {name:'Rohan T.',pts:760,color:'#5a8c6a',me:false},
+  {name:'Ananya P.',pts:640,color:'#3d6b4a',me:false},
+];
+
+let activities = JSON.parse(localStorage.getItem('eco-activities')||'[]');
+let fpChart=null, weekC=null, donutC=null, monthC=null;
+let tipFilter='All';
+
+// ── NAVIGATION ──
+function nav(id){
+  document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-links a').forEach(a=>a.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const link=document.querySelector(`.nav-links a[onclick="nav('${id}')"]`);
+  if(link) link.classList.add('active');
+  if(id==='dashboard') renderDashboard();
+  if(id==='tracker'){renderActivityList();updateSub();}
+  if(id==='goals') renderGoals();
+  if(id==='tips') renderTips();
+  if(id==='calc') setTimeout(calcFP,100);
+  if(id==='leaderboard') renderLB();
+}
+
+// ── TOAST ──
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// ── TRACKER ──
+function updateSub(){
+  const cat=document.getElementById('cat').value;
+  const sub=document.getElementById('sub');
+  sub.innerHTML='';
+  SUBS[cat].forEach((s,i)=>{
+    const o=document.createElement('option');
+    o.value=i;o.textContent=s.n;sub.appendChild(o);
+  });
+  updateUnit();
+  document.getElementById('amount').oninput=previewCO2;
+  sub.onchange=updateUnit;
+  previewCO2();
+}
+function updateUnit(){
+  const cat=document.getElementById('cat').value;
+  const idx=document.getElementById('sub').value;
+  const s=SUBS[cat][idx];
+  document.getElementById('unit').value=s?s.u:'';
+  previewCO2();
+}
+function previewCO2(){
+  const cat=document.getElementById('cat').value;
+  const idx=document.getElementById('sub').value;
+  const s=SUBS[cat][idx];
+  const amt=parseFloat(document.getElementById('amount').value)||0;
+  const prev=document.getElementById('co2-preview');
+  const est=document.getElementById('co2-est');
+  if(s){prev.style.display='block';est.textContent=(s.f*amt).toFixed(2);}
+}
+function logActivity(){
+  const cat=document.getElementById('cat').value;
+  const idx=document.getElementById('sub').value;
+  const s=SUBS[cat][idx];
+  const amt=parseFloat(document.getElementById('amount').value)||0;
+  const date=document.getElementById('logDate').value||new Date().toISOString().slice(0,10);
+  const co2=parseFloat((s.f*amt).toFixed(2));
+  const entry={id:Date.now(),cat,name:s.n,amount:amt,unit:s.u,co2,date};
+  activities.unshift(entry);
+  localStorage.setItem('eco-activities',JSON.stringify(activities));
+  renderActivityList();
+  toast('✅ Activity logged! +'+co2+' kg CO₂');
+}
+function deleteAct(id){
+  activities=activities.filter(a=>a.id!==id);
+  localStorage.setItem('eco-activities',JSON.stringify(activities));
+  renderActivityList();
+  toast('🗑️ Entry removed');
+}
+function catIcon(c){return{transport:'🚗',food:'🍔',energy:'⚡',shopping:'🛍️',waste:'🗑️'}[c]||'📌';}
+function renderActivityList(){
+  const el=document.getElementById('activity-list');
+  if(!activities.length){el.innerHTML='<div class="empty">No activities logged yet. Start tracking! 🌱</div>';return;}
+  el.innerHTML=activities.slice(0,15).map(a=>`
+    <div class="act-item">
+      <div class="act-left">
+        <div class="act-icon">${catIcon(a.cat)}</div>
+        <div><div class="act-name">${a.name}</div><div class="act-date">${a.date} · ${a.amount} ${a.unit}</div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="act-co2 ${a.co2>2?'bad':a.co2===0?'neu':'good'}">${a.co2} kg</div>
+        <button class="act-del" onclick="deleteAct(${a.id})">×</button>
+      </div>
+    </div>`).join('');
+}
+
+// ── DASHBOARD ──
+function renderDashboard(){
+  const total=activities.reduce((s,a)=>s+a.co2,0);
+  const avg=activities.length?total/activities.length:0;
+  const today=new Date().toISOString().slice(0,10);
+  const todayTotal=activities.filter(a=>a.date===today).reduce((s,a)=>s+a.co2,0);
+  document.getElementById('stat-row').innerHTML=`
+    <div class="stat-card"><div class="st-lbl">Total CO₂ Logged</div><div class="st-val bad">${total.toFixed(1)}<span style="font-size:16px;color:var(--txt3)"> kg</span></div><div class="st-change good">↑ ${activities.length} entries</div></div>
+    <div class="stat-card"><div class="st-lbl">Avg per Entry</div><div class="st-val neu">${avg.toFixed(2)}<span style="font-size:16px;color:var(--txt3)"> kg</span></div><div class="st-change">CO₂ per activity</div></div>
+    <div class="stat-card"><div class="st-lbl">Today's Impact</div><div class="st-val">${todayTotal.toFixed(2)}<span style="font-size:16px;color:var(--txt3)"> kg</span></div><div class="st-change">from today's logs</div></div>
+    <div class="stat-card"><div class="st-lbl">Green Score</div><div class="st-val good">742<span style="font-size:16px;color:var(--txt3)"> pts</span></div><div class="st-change good">↑ Top 18%</div></div>
+  `;
+  renderWeekChart();renderDonutChart();renderMonthChart();
+  const rd=document.getElementById('recent-dash');
+  rd.innerHTML='<h3 style="font-family:Syne,sans-serif;font-weight:700;margin-bottom:14px">Recent Activity</h3>'+(activities.length?
+    '<div class="activity-list">'+activities.slice(0,5).map(a=>`
+      <div class="act-item">
+        <div class="act-left"><div class="act-icon">${catIcon(a.cat)}</div><div><div class="act-name">${a.name}</div><div class="act-date">${a.date}</div></div></div>
+        <div class="act-co2 ${a.co2>2?'bad':'good'}">${a.co2} kg</div>
+      </div>`).join('')+'</div>':
+    '<div class="empty">No activities yet. <a onclick="nav(\'tracker\')">Log your first activity →</a></div>'
+  );
+}
+
+function renderWeekChart(){
+  const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const vals=days.map(()=>+(Math.random()*4+0.5).toFixed(2));
+  const ctx=document.getElementById('weekChart').getContext('2d');
+  if(weekC)weekC.destroy();
+  weekC=new Chart(ctx,{type:'bar',data:{labels:days,datasets:[{label:'CO₂ kg',data:vals,backgroundColor:'rgba(62,207,112,0.7)',borderColor:'#3ecf70',borderWidth:1,borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#9cc9a8'},grid:{color:'rgba(255,255,255,.04)'}},y:{ticks:{color:'#9cc9a8'},grid:{color:'rgba(255,255,255,.06)'}}}}});
+}
+function renderDonutChart(){
+  const ctx=document.getElementById('donutChart').getContext('2d');
+  if(donutC)donutC.destroy();
+  donutC=new Chart(ctx,{type:'doughnut',data:{labels:['Transport','Food','Energy','Shopping','Waste'],datasets:[{data:[35,25,20,12,8],backgroundColor:['#3ecf70','#5be0c0','#f5c842','#f5834e','#9cc9a8'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:'#9cc9a8',font:{size:11},boxWidth:12}}},cutout:'65%'}});
+}
+function renderMonthChart(){
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const vals=months.map(()=>+(Math.random()*60+20).toFixed(1));
+  const ctx=document.getElementById('monthChart').getContext('2d');
+  if(monthC)monthC.destroy();
+  monthC=new Chart(ctx,{type:'line',data:{labels:months,datasets:[{label:'CO₂ kg',data:vals,borderColor:'#3ecf70',backgroundColor:'rgba(62,207,112,.1)',fill:true,tension:0.4,pointBackgroundColor:'#3ecf70',pointRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#9cc9a8'},grid:{color:'rgba(255,255,255,.04)'}},y:{ticks:{color:'#9cc9a8'},grid:{color:'rgba(255,255,255,.06)'}}}}});
+}
+
+// ── GOALS ──
+function renderGoals(){
+  document.getElementById('goals-grid').innerHTML=GOALS.map(g=>{
+    const pct=g.unit==='flights'?100:Math.min(100,Math.round(g.target===0?100:g.current/g.target*100));
+    return`<div class="goal-card">
+      <div class="goal-top"><div class="goal-icon">${g.icon}</div><span class="goal-badge ${g.badgeCls}">${g.badge}</span></div>
+      <div class="goal-name">${g.name}</div>
+      <div class="goal-desc">${g.desc}</div>
+      <div class="prog-bar"><div class="prog-fill ${g.badgeCls==='sky'?'sky':g.badgeCls==='warn'?'warn':''}" style="width:${pct}%"></div></div>
+      <div class="prog-nums"><span>${g.unit==='flights'?'0 flights':g.current+' '+g.unit}</span><span>Target: ${g.unit==='flights'?'0':g.target} ${g.unit}</span></div>
+    </div>`;
+  }).join('');
+}
+
+// ── TIPS ──
+function renderTips(){
+  const cats=['All',...new Set(TIPS.map(t=>t.cat))];
+  document.getElementById('tips-filter').innerHTML=cats.map(c=>`<button class="tip-tag ${tipFilter===c?'active':''}" onclick="tipFilter='${c}';renderTips()">${c}</button>`).join('');
+  const filtered=tipFilter==='All'?TIPS:TIPS.filter(t=>t.cat===tipFilter);
+  document.getElementById('tips-grid').innerHTML=filtered.map(t=>`
+    <div class="tip-card">
+      <div class="tip-cat">${t.cat}</div>
+      <div class="tip-title">${t.title}</div>
+      <div class="tip-body">${t.body}</div>
+      <div class="tip-impact">🌱 ${t.impact}</div>
+    </div>`).join('');
+}
+
+// ── CALCULATOR ──
+function calcFP(){
+  const car=+document.getElementById('car-km').value;
+  const fly=+document.getElementById('fly-n').value;
+  const meat=+document.getElementById('meat-n').value;
+  const elec=+document.getElementById('elec-n').value;
+  const gas=+document.getElementById('gas-n').value;
+  const shop=+document.getElementById('shop-n').value;
+  document.getElementById('car-lbl').textContent=car;
+  document.getElementById('fly-lbl').textContent=fly;
+  document.getElementById('meat-lbl').textContent=meat;
+  document.getElementById('elec-lbl').textContent=elec;
+  document.getElementById('gas-lbl').textContent=gas;
+  document.getElementById('shop-lbl').textContent=shop;
+  const carT=car*0.21*365/1000;
+  const flyT=fly*1200*0.255/1000;
+  const meatT=meat*52*3.3/1000;
+  const elecT=elec*12*0.233/1000;
+  const gasT=gas*12*2.04/1000;
+  const shopT=shop*12*0.005;
+  const total=carT+flyT+meatT+elecT+gasT+shopT;
+  document.getElementById('fp-score').textContent=total.toFixed(1);
+  const grade=total<4?{g:'A',c:'#3ecf70'}:total<8?{g:'B',c:'#f5c842'}:total<12?{g:'C',c:'#f5834e'}:{g:'D',c:'#e05050'};
+  const fp=document.getElementById('fp-grade');
+  fp.textContent='Grade: '+grade.g;
+  fp.style.background='rgba(0,0,0,.2)';fp.style.color=grade.c;fp.style.border='2px solid '+grade.c;
+  document.getElementById('fp-compare').textContent='Global avg is ~4.8 t/yr. You\'re '+(total>4.8?Math.abs(total-4.8).toFixed(1)+' tonnes above':Math.abs(total-4.8).toFixed(1)+' tonnes below')+' average.';
+  const ctx=document.getElementById('fpChart').getContext('2d');
+  if(fpChart)fpChart.destroy();
+  fpChart=new Chart(ctx,{type:'bar',data:{labels:['Car','Flights','Meat','Elec','Gas','Shop'],datasets:[{data:[+carT.toFixed(2),+flyT.toFixed(2),+meatT.toFixed(2),+elecT.toFixed(2),+gasT.toFixed(2),+shopT.toFixed(2)],backgroundColor:['#3ecf70','#5be0c0','#f5c842','#f5834e','#9cc9a8','#c4a0f5'],borderWidth:0,borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#9cc9a8',font:{size:10}},grid:{display:false}},y:{ticks:{color:'#9cc9a8',font:{size:10}},grid:{color:'rgba(255,255,255,.06)'}}}}});
+}
+
+// ── LEADERBOARD ──
+function lbPeriod(btn){
+  btn.closest('.lb-period').querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderLB();
+}
+function renderLB(){
+  const max=LB_DATA[0].pts;
+  document.getElementById('lb-list').innerHTML=LB_DATA.map((p,i)=>`
+    <div class="lb-row ${p.me?'me':''}">
+      <div class="lb-rank ${i<3?'top':''}">${i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1}</div>
+      <div class="lb-avatar" style="background:${p.color}20;color:${p.color}">${p.name.slice(0,2)}</div>
+      <div class="lb-name">${p.name}${p.me?'<span class="me-tag">you</span>':''}</div>
+      <div class="lb-bar"><div class="lb-bar-fill" style="width:${Math.round(p.pts/max*100)}%;background:${p.color}"></div></div>
+      <div class="lb-score" style="color:${p.color}">${p.pts} pts</div>
+    </div>`).join('');
+}
+
+// ── INIT ──
+window.onload=function(){
+  document.getElementById('logDate').value=new Date().toISOString().slice(0,10);
+  updateSub();
+  setTimeout(calcFP,200);
+};
+</script>
+</body>
+</html>
